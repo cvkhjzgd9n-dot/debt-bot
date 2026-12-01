@@ -175,7 +175,6 @@ async def handle(request):
 async def start_web_server():
     app = web.Application()
     app.router.add_get("/", handle)
-    app.router.add_head("/", handle)
     runner = web.AppRunner(app)
     await runner.setup()
     port = int(os.environ.get("PORT", 10000))
@@ -184,14 +183,16 @@ async def start_web_server():
 
 
 async def keep_alive():
-    async with aiohttp.ClientSession() as session:
-        while True:
-            await asyncio.sleep(600)
-            try:
-                async with session.get(KEEP_ALIVE_URL, timeout=15) as resp:
-                    logging.info(f"Keep-alive ping status: {resp.status}")
-            except Exception as e:
-                logging.warning(f"Keep-alive ping error: {e}")
+    while True:
+        await asyncio.sleep(600)
+        session = aiohttp.ClientSession()
+        try:
+            async with session.get(KEEP_ALIVE_URL, timeout=15) as resp:
+                logging.info(f"Keep-alive ping status: {resp.status}")
+        except Exception as e:
+            logging.warning(f"Keep-alive ping error: {e}")
+        finally:
+            await session.close()
 
 
 async def main():
